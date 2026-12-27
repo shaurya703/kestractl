@@ -15,6 +15,7 @@ import (
 
 	kestra "github.com/kestra-io/client-sdk/go-sdk/v2/kestra_api_client"
 	"github.com/spf13/cobra"
+	"github.com/spf13/pflag"
 )
 
 func newUsersCommand() *cobra.Command {
@@ -157,6 +158,16 @@ func userRequestFromExisting(u *kestra.IAMUserControllerApiUser) kestra.IAMUserC
 	return req
 }
 
+// aliasFlag makes cmd accept --alias as another spelling of --name.
+func aliasFlag(cmd *cobra.Command, alias, name string) {
+	cmd.Flags().SetNormalizeFunc(func(_ *pflag.FlagSet, flag string) pflag.NormalizedName {
+		if flag == alias {
+			flag = name
+		}
+		return pflag.NormalizedName(flag)
+	})
+}
+
 // addMutationFlags wires the create/update flags shared by both commands.
 func addMutationFlags(cmd *cobra.Command, m *userMutation) {
 	cmd.Flags().StringVar(&m.email, "email", "", "User email (login)")
@@ -166,6 +177,7 @@ func addMutationFlags(cmd *cobra.Command, m *userMutation) {
 	cmd.Flags().StringArrayVar(&m.groups, "group", nil, "Group ID to assign (repeatable)")
 	cmd.Flags().StringArrayVar(&m.tenants, "tenant-grant", nil, "Tenant ID to grant access to (repeatable)")
 	cmd.Flags().BoolVar(&m.superAdmin, "superadmin", false, "Grant super-admin privileges")
+	aliasFlag(cmd, "super-admin", "superadmin")
 	cmd.Flags().BoolVar(&m.restricted, "restricted", false, "Mark the user as restricted")
 }
 
@@ -921,6 +933,9 @@ func newUsersPatchSuperAdminCommand() *cobra.Command {
 	}
 
 	cmd.Flags().BoolVar(&superAdmin, "super-admin", false, "Set superadmin status (true or false)")
+	// Required: the default, false, would revoke the status.
+	_ = cmd.MarkFlagRequired("super-admin")
+	aliasFlag(cmd, "superadmin", "super-admin")
 	return cmd
 }
 

@@ -213,6 +213,7 @@ Names must be lowercase alphanumeric, optionally separated by dashes.`,
 	cmd.Flags().StringVar(&m.name, "name", "", "Service account name (lowercase alphanumeric and dashes)")
 	cmd.Flags().StringVar(&m.description, "description", "", "Service account description")
 	cmd.Flags().BoolVar(&m.superAdmin, "superadmin", false, "Grant super-admin privileges")
+	aliasFlag(cmd, "super-admin", "superadmin")
 	cmd.Flags().StringArrayVar(&m.tenants, "tenant-grant", nil, "Tenant ID to grant access to (repeatable)")
 	_ = cmd.MarkFlagRequired("name")
 
@@ -555,6 +556,9 @@ func newServiceAccountsSetSuperAdminCommand() *cobra.Command {
 	}
 
 	cmd.Flags().BoolVar(&superAdmin, "super-admin", false, "Set superadmin status (true or false)")
+	// Required: the default, false, would revoke the status.
+	_ = cmd.MarkFlagRequired("super-admin")
+	aliasFlag(cmd, "superadmin", "super-admin")
 	return cmd
 }
 

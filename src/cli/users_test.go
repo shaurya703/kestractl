@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/spf13/cobra"
 )
 
 func newTableRenderer(out io.Writer) *Renderer {
@@ -774,5 +776,47 @@ func TestRunUsersChangeMyPassword(t *testing.T) {
 	}
 	if !strings.Contains(buf.String(), "updated") {
 		t.Errorf("expected 'updated' message, got:\n%s", buf.String())
+	}
+}
+
+func TestSetSuperAdminRequiresFlag(t *testing.T) {
+	commands := map[string]func() *cobra.Command{
+		"users":            newUsersPatchSuperAdminCommand,
+		"service-accounts": newServiceAccountsSetSuperAdminCommand,
+	}
+	for name, newCommand := range commands {
+		t.Run(name, func(t *testing.T) {
+			_, err := executeCommand(newCommand(), "id-123")
+			if err == nil || !strings.Contains(err.Error(), `"super-admin" not set`) {
+				t.Fatalf("expected --super-admin to be required, got: %v", err)
+			}
+		})
+	}
+}
+
+func TestSuperAdminFlagSpellings(t *testing.T) {
+	commands := map[string]func() *cobra.Command{
+		"users set-super-admin":            newUsersPatchSuperAdminCommand,
+		"users create":                     newUsersCreateCommand,
+		"users update":                     newUsersUpdateCommand,
+		"service-accounts set-super-admin": newServiceAccountsSetSuperAdminCommand,
+		"service-accounts create":          newServiceAccountsCreateCommand,
+	}
+	for name, newCommand := range commands {
+		for _, flag := range []string{"--super-admin", "--superadmin"} {
+			t.Run(name+" "+flag, func(t *testing.T) {
+				cmd := newCommand()
+				if err := cmd.ParseFlags([]string{flag}); err != nil {
+					t.Fatalf("parse %s: %v", flag, err)
+				}
+				canonical := "superadmin"
+				if strings.HasSuffix(name, "set-super-admin") {
+					canonical = "super-admin"
+				}
+				if !cmd.Flags().Changed(canonical) {
+					t.Fatalf("%s did not set --%s", flag, canonical)
+				}
+			})
+		}
 	}
 }
